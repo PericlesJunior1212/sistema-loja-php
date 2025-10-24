@@ -5,7 +5,7 @@
     $dbPassword = '';
     $dbName = 'lojapj';
     
-    $conexao = new mysqli($dbHost,$dbUsername,$dbPassword,$dbName);
+    $conexao = new mysqli(hostname: $dbHost,username: $dbUsername,password: $dbPassword,database: $dbName);
 
     // if($conexao->connect_errno)
     // {

@@ -1,6 +1,8 @@
 
 <?php
 
+    // Inicializa variáveis para evitar notices quando o arquivo for carregado por GET
+    $cod = null;
 
     if(isset($_POST['submit']))
     {
@@ -24,23 +26,39 @@
 
         if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             $cod = isset($_POST['cod']) ? $_POST['cod'] : null;
-            $tipo = $_POST['tipo'];
-            $preco = $_POST['preco'];
-            $fornecedor = $_POST['fornecedor'];
-            $cor = $_POST['cor'];
-            $marca = $_POST['marca'];
-            $tamanho = $_POST['tamanho'];
-        
+            $tipo = isset($_POST['tipo']) ? $_POST['tipo'] : null;
+            $preco = isset($_POST['preco']) ? $_POST['preco'] : null;
+            $fornecedor = isset($_POST['fornecedor']) ? $_POST['fornecedor'] : null;
+            $cor = isset($_POST['cor']) ? $_POST['cor'] : null;
+            $marca = isset($_POST['marca']) ? $_POST['marca'] : null;
+            $tamanho = isset($_POST['tamanho']) ? $_POST['tamanho'] : null;
+
+            // Usa prepared statements para evitar erros de sintaxe e SQL injection
             if ($cod) {
                 // Atualizar produto existente
-                $sqlUpdate = "UPDATE produtos SET tipo='$tipo', preco='$preco', fornecedor='$fornecedor', cor='$cor', marca='$marca', tamanho='$tamanho' WHERE cod=$cod";
-                $conexao->query($sqlUpdate);
+                $stmt = $conexao->prepare("UPDATE produtos SET tipo = ?, preco = ?, fornecedor = ?, cor = ?, marca = ?, tamanho = ? WHERE cod = ?");
+                if ($stmt) {
+                    // assume cod inteiro
+                    $codInt = (int) $cod;
+                    $stmt->bind_param('ssssssi', $tipo, $preco, $fornecedor, $cor, $marca, $tamanho, $codInt);
+                    $stmt->execute();
+                    $stmt->close();
+                } else {
+                    // Em desenvolvimento, útil para depurar
+                    die('Prepare failed: ' . $conexao->error);
+                }
             } else {
                 // Inserir novo produto
-                $sqlInsert = "INSERT INTO produtos (tipo, preco, fornecedor, cor, marca, tamanho) VALUES ('$tipo', '$preco', '$fornecedor', '$cor', '$marca', '$tamanho')";
-                $conexao->query($sqlInsert);
+                $stmt = $conexao->prepare("INSERT INTO produtos (tipo, preco, fornecedor, cor, marca, tamanho) VALUES (?, ?, ?, ?, ?, ?)");
+                if ($stmt) {
+                    $stmt->bind_param('ssssss', $tipo, $preco, $fornecedor, $cor, $marca, $tamanho);
+                    $stmt->execute();
+                    $stmt->close();
+                } else {
+                    die('Prepare failed: ' . $conexao->error);
+                }
             }
-        
+
             header('Location: produtos.php');
             exit;
         }
